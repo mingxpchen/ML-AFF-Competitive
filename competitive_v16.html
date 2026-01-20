@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flexcare Competitive Dashboard (v14)</title>
+    <style>
+        :root {
+            --manu-color: #00a758;
+            --bc-color: #005596;
+            --sun-color: #ffc400;
+            --gs-color: #6a1b9a;
+            --pm-color: #ff5722;
+            --bg-light: #f4f7f6;
+            --text-dark: #333;
+            --border-color: #ddd;
+            --sidebar-width: 320px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #4ca1af);
+            color: white;
+            padding: 15px 25px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .header h1 { margin: 0; font-size: 1.3rem; font-weight: 600; }
+
+        /* Navigation Tabs */
+        .top-nav {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding-left: 20px;
+            flex-shrink: 0;
+        }
+        .top-tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .top-tab:hover { background: #f9f9f9; }
+        .top-tab.active { color: var(--bc-color); border-bottom-color: var(--bc-color); }
+
+        /* Main Layout */
+        .app-view { display: none; flex: 1; overflow: hidden; }
+        .app-view.active { display: flex; }
+
+        /* --- DASHBOARD SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: white;
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            flex-shrink: 0;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        .control-group { margin-bottom: 15px; }
+        .control-group:last-child { margin-bottom: 0; }
+        
+        label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        select, input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 0.95rem;
+            background: white;
+        }
+
+        /* Feature Toggle */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+            cursor: pointer;
+        }
+
+        /* Price Cards */
+        .price-stack { display: flex; flex-direction: column; gap: 10px; }
+        .price-card {
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 10px 12px;
+            background: white;
+            transition: transform 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .price-card.manulife { border-left: 4px solid var(--manu-color); }
+        .price-card.bc { border-left: 4px solid var(--bc-color); }
+        .price-card.sunlife { border-left: 4px solid var(--sun-color); }
+        .price-card.gs { border-left: 4px solid var(--gs-color); }
+        .price-card.pm { border-left: 4px solid var(--pm-color); }
+
+        .price-card.winner {
+            background: #f0fbf4;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: scale(1.02);
+            border: 1px solid #27ae60;
+            border-left: 5px solid #27ae60;
+        }
+        
+        .provider-name { font-weight: bold; font-size: 0.85rem; color: #555; }
+        .price-val { font-size: 1.1rem; font-weight: 800; color: #333; }
+        .winner-badge {
+            background: #27ae60; color: white; padding: 2px 6px; border-radius: 10px;
+            font-size: 0.6rem; font-weight: bold; text-transform: uppercase; margin-left: 5px; display: none;
+        }
+        .price-card.winner .winner-badge { display: inline-block; }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fff;
+        }
+
+        details {
+            margin-bottom: 20px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            overflow: hidden;
+            background: white;
+        }
+        summary {
+            background: #f8f9fa;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            color: #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        summary:hover { background: #e9ecef; }
+        
+        /* 5-Column Table */
+        .benefit-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; table-layout: fixed; }
+        .benefit-table th { text-align: left; padding: 10px; background: #fff; border-bottom: 2px solid #eee; position: sticky; top: 0; white-space: nowrap; }
+        .benefit-table td { padding: 8px 10px; border-bottom: 1px solid #f4f4f4; vertical-align: middle; color: #555; }
+        
+        .col-feat { width: 15%; color: #333; font-weight: bold; }
+        .col-carrier { width: 17%; border-left: 1px dashed #eee; }
+        .col-manu { color: var(--manu-color); }
+        .col-bc { color: var(--bc-color); }
+        .col-sun { color: var(--sun-color); }
+        .col-gs { color: var(--gs-color); }
+        .col-pm { color: var(--pm-color); }
+
+        /* PILL DESIGN FOR CO-INSURANCE */
+        .cell-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+        .val-text {
+            text-align: left;
+            font-weight: 500;
+            padding-right: 5px;
+        }
+        .co-pill {
+            background-color: #e3f2fd;
+            color: #1565c0;
+            border-radius: 12px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            white-space: nowrap;
+            margin-left: auto; /* Pushes to right */
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .co-pill.hidden { display: none; }
+
+        /* Master Table Layout */
+        .master-layout { display: flex; height: 100%; }
+        .master-controls-sidebar {
+            width: 320px;
+            padding: 20px;
+            border-right: 1px solid #ddd;
+            background: #f9f9f9;
+            overflow-y: auto;
+        }
+        .master-table-container { flex: 1; padding: 20px; overflow-y: auto; }
+        
+        /* Data Buttons */
+        .data-manager {
+            border-top: 2px dashed #ddd;
+            padding-top: 15px;
+            margin-top: 20px;
+        }
+        .data-btn {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #eee;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-align: center;
+            transition: background 0.2s;
+            font-weight: 600;
+        }
+        .data-btn:hover { background: #e0e0e0; }
+        .data-btn.primary { background: #3498db; color: white; border-color: #2980b9; }
+        .data-btn.primary:hover { background: #2980b9; }
+        .data-btn.danger { background: #fff; color: #e74c3c; border-color: #e74c3c; font-size: 0.75rem; }
+        .data-btn.danger:hover { background: #fdedec; }
+        
+        .file-input-wrapper { margin-bottom: 10px; }
+        .status-msg { font-size: 0.75rem; color: #27ae60; text-align: center; margin-bottom: 10px; font-weight: bold;}
+
+        /* Master Table Styles */
+        .master-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+        .master-table th { background: #2c3e50; color: white; padding: 10px; text-align: left; position: sticky; top: 0; cursor: pointer; }
+        .master-table td { padding: 8px 10px; border-bottom: 1px solid #eee; }
+        .master-table tr:nth-child(even) { background: #f9f9f9; }
+        .master-table tr:hover { background: #f0f4f8; }
+
+        .sort-icon::after { content: ' ⇅'; font-size: 0.8em; opacity: 0.5; }
+        .sort-asc::after { content: ' ▲'; opacity: 1; }
+        .sort-desc::after { content: ' ▼'; opacity: 1; }
+
+        @media (max-width: 900px) {
+            .app-view.active { flex-direction: column; overflow: auto; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid #ddd; }
+            .master-layout { flex-direction: column; }
+            .master-controls-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #ddd; }
+            .main-content { overflow: visible; }
+            body { height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>Flexcare Competitive Dashboard (v14)</h1>
+        <p>Internal Use Only • 5 Carriers • Pill Design</p>
+    </div>
+</div>
+
+<div class="top-nav">
+    <div class="top-tab active" onclick="switchMainTab('dashboard')">Comparison Engine</div>
+    <div class="top-tab" onclick="switchMainTab('master')">Master Rate Table</div>
+</div>
+
+<div id="dashboardView" class="app-view active">
+    <div class="sidebar">
+        <div class="control-panel">
+            <div class="control-group">
+                <label>Plan Category</label>
+                <select id="categorySelect" onchange="updateDashboard()">
+                    <option value="combo">Combo (Health + Dental + Drugs)</option>
+                    <option value="drug">Drug Only</option>
+                    <option value="dental">Dental Only</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Coverage Level</label>
+                <select id="levelSelect" onchange="updateDashboard()">
+                    <option value="level1">Level 1 (Starter / Basic / Entry)</option>
+                    <option value="level2">Level 2 (Basic / Standard / Essential)</option>
+                    <option value="level3">Level 3 (Enhanced / Premium)</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Client Age</label>
+                <select id="ageSelect" onchange="updateDashboard()">
+                    <option value="21">21</option>
+                    <option value="25">25</option>
+                    <option value="30" selected>30</option>
+                    <option value="35">35</option>
+                    <option value="40">40</option>
+                    <option value="45">45</option>
+                    <option value="50">50</option>
+                    <option value="55">55</option>
+                    <option value="60">60</option>
+                    <option value="65">65</option>
+                    <option value="70">70</option>
+                    <option value="75">75</option>
+                    <option value="80">80</option>
+                    <option value="85">85</option>
+                    <option value="90+">90+</option>
+                </select>
+            </div>
+            <label class="toggle-row">
+                <input type="checkbox" id="diffToggle" onchange="renderBenefits()">
+                Show Differences Only
+            </label>
+        </div>
+
+        <div>
+            <label style="margin-left: 5px; margin-bottom:10px;">Monthly Premiums</label>
+            <div class="price-stack">
+                <div class="price-card manulife" id="manuCard">
+                    <span class="provider-name" style="color:var(--manu-color)">Manulife</span>
+                    <div><span class="price-val" id="manuPrice">--</span><span class="winner-badge">WIN</span></div>
+                </div>
+                <div class="price-card bc" id="bcCard">
+                    <span class="provider-name" style="color:var(--bc-color)">Blue Cross</span>
+                    <div><span class="price-val" id="bcPrice">--</span><span class="winner-badge">WIN</span></div>
+                </div>
+                <div class="price-card sunlife" id="sunCard">
+                    <span class="provider-name" style="color:var(--sun-color)">Sun Life</span>
+                    <div><span class="price-val" id="sunPrice">--</span><span class="winner-badge">WIN</span></div>
+                </div>
+                <div class="price-card gs" id="gsCard">
+                    <span class="provider-name" style="color:var(--gs-color)">GreenShield</span>
+                    <div><span class="price-val" id="gsPrice">--</span><span class="winner-badge">WIN</span></div>
+                </div>
+                <div class="price-card pm" id="pmCard">
+                    <span class="provider-name" style="color:var(--pm-color)">PolicyMe</span>
+                    <div><span class="price-val" id="pmPrice">--</span><span class="winner-badge">WIN</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content" id="benefitContainer"></div>
+</div>
+
+<div id="masterView" class="app-view">
+    <div class="master-layout">
+        <div class="master-controls-sidebar">
+            <h2 style="margin-top:0;">Master Rate Table</h2>
+            
+            <div class="control-group">
+                <label>Filter Category:</label>
+                <select id="masterCategoryFilter" onchange="renderMasterTable()">
+                    <option value="all">Show All</option>
+                    <option value="combo" selected>Combo Plans</option>
+                    <option value="drug">Drug Plans</option>
+                    <option value="dental">Dental Plans</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label>Filter Level:</label>
+                <select id="masterLevelFilter" onchange="renderMasterTable()">
+                    <option value="all">Show All</option>
+                    <option value="level1">Level 1 (Starter)</option>
+                    <option value="level2">Level 2 (Basic)</option>
+                    <option value="level3">Level 3 (Enhanced)</option>
+                </select>
+            </div>
+
+            <div class="data-manager">
+                <label style="font-size:0.9rem; margin-bottom:8px;">1. Rate Management</label>
+                <div class="file-input-wrapper">
+                    <input type="file" id="rateUpload" accept=".csv">
+                </div>
+                <button class="data-btn primary" onclick="processRateFile()">Upload Rates</button>
+                <button class="data-btn" onclick="downloadRateTemplate()">⬇ Rate Template</button>
+            </div>
+
+            <div class="data-manager">
+                <label style="font-size:0.9rem; margin-bottom:8px;">2. Benefit Management</label>
+                <div class="file-input-wrapper">
+                    <input type="file" id="benefitUpload" accept=".csv">
+                </div>
+                <button class="data-btn primary" onclick="processBenefitFile()">Upload Benefits</button>
+                <button class="data-btn" onclick="downloadBenefitTemplate()">⬇ Benefit Template</button>
+            </div>
+
+            <div id="uploadStatus" class="status-msg"></div>
+            <button class="data-btn danger" onclick="resetAllData()">⚠ Factory Reset</button>
+        </div>
+
+        <div class="master-table-container">
+            <table class="master-table">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('age')" class="sort-icon">Age</th>
+                        <th onclick="sortTable('cat')" class="sort-icon">Cat</th>
+                        <th onclick="sortTable('lvl')" class="sort-icon">Level</th>
+                        <th onclick="sortTable('manu')" class="sort-icon" style="color:var(--manu-color)">Manulife</th>
+                        <th onclick="sortTable('bc')" class="sort-icon" style="color:var(--bc-color)">BC</th>
+                        <th onclick="sortTable('sun')" class="sort-icon" style="color:var(--sun-color)">Sun</th>
+                        <th onclick="sortTable('gs')" class="sort-icon" style="color:var(--gs-color)">GS</th>
+                        <th onclick="sortTable('pm')" class="sort-icon" style="color:var(--pm-color)">PM</th>
+                    </tr>
+                </thead>
+                <tbody id="masterTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. DEFAULT DATA ---
+    const defaultRates = {"21": {"combo": {"level1": [115.79, null, 75.25, null, null], "level2": [142.72, 138.1, 165.87, null, null], "level3": [210.48, 218.98, 253.28, null, null]}, "drug": {"level1": [79.6, null, null, null, null], "level2": [92.82, 81.18, null, null, null], "level3": [133.89, 125.13, null, null, null]}, "dental": {"level1": [81.94, 62.97, null, null, null], "level2": [112.11, 107.05, null, null, null], "level3": [168.69, 165.52, null, null, null]}}, "25": {"combo": {"level1": [115.79, null, 75.25, null, null], "level2": [142.72, 138.1, 165.87, null, null], "level3": [210.48, 218.98, 253.28, null, null]}, "drug": {"level1": [79.6, null, null, null, null], "level2": [92.82, 81.18, null, null, null], "level3": [133.89, 125.13, null, null, null]}, "dental": {"level1": [81.94, 62.97, null, null, null], "level2": [112.11, 107.05, null, null, null], "level3": [168.69, 165.52, null, null, null]}}, "30": {"combo": {"level1": [115.79, null, 77.63, null, null], "level2": [142.72, 147.76, 168.25, null, null], "level3": [210.48, 234.94, 255.66, null, null]}, "drug": {"level1": [79.6, null, null, null, null], "level2": [92.82, 85.11, null, null, null], "level3": [133.89, 131.65, null, null, null]}, "dental": {"level1": [81.94, 68.7, null, null, null], "level2": [112.11, 116.71, null, null, null], "level3": [168.69, 180.48, null, null, null]}}, "35": {"combo": {"level1": [115.79, null, 77.63, null, null], "level2": [142.72, 147.76, 168.25, null, null], "level3": [210.48, 234.94, 255.66, null, null]}, "drug": {"level1": [79.6, null, null, null, null], "level2": [92.82, 85.11, null, null, null], "level3": [133.89, 131.65, null, null, null]}, "dental": {"level1": [81.94, 68.7, null, null, null], "level2": [112.11, 116.71, null, null, null], "level3": [168.69, 180.48, null, null, null]}}, "40": {"combo": {"level1": [115.79, null, 77.63, null, null], "level2": [142.72, 150.72, 168.25, null, null], "level3": [210.48, 234.94, 255.66, null, null]}, "drug": {"level1": [79.6, null, null, null, null], "level2": [92.82, 88.07, null, null, null], "level3": [133.89, 131.65, null, null, null]}, "dental": {"level1": [81.94, 68.7, null, null, null], "level2": [112.11, 116.71, null, null, null], "level3": [168.69, 180.48, null, null, null]}}, "45": {"combo": {"level1": [132.04, null, 87.71, null, null], "level2": [162.11, 175.88, 194.97, null, null], "level3": [250.79, 265.44, 299.31, null, null]}, "drug": {"level1": [95.35, null, null, null, null], "level2": [112.13, 108.18, null, null, null], "level3": [158.74, 153.81, null, null, null]}, "dental": {"level1": [89.57, 74.02, null, null, null], "level2": [121.63, 125.66, null, null, null], "level3": [196.25, 199.7, null, null, null]}}, "50": {"combo": {"level1": [132.04, null, 87.71, null, null], "level2": [162.11, 175.88, 194.97, null, null], "level3": [250.79, 265.44, 299.31, null, null]}, "drug": {"level1": [95.35, null, null, null, null], "level2": [112.13, 108.18, null, null, null], "level3": [158.74, 153.81, null, null, null]}, "dental": {"level1": [89.57, 74.02, null, null, null], "level2": [121.63, 125.66, null, null, null], "level3": [196.25, 199.7, null, null, null]}}, "55": {"combo": {"level1": [140.61, null, 101.07, null, null], "level2": [171.16, 186.84, 195.87, null, null], "level3": [264.56, 290.41, 297.45, null, null]}, "drug": {"level1": [104.39, null, null, null, null], "level2": [122.03, 115.76, null, null, null], "level3": [172.55, 173.21, null, null, null]}, "dental": {"level1": [95.44, 77.78, null, null, null], "level2": [128.43, 132.01, null, null, null], "level3": [205.01, 213.92, null, null, null]}}, "60": {"combo": {"level1": [148.46, null, 112.03, null, null], "level2": [180.73, 186.84, 217.14, null, null], "level3": [274.75, 290.41, 314.63, null, null]}, "drug": {"level1": [111.66, null, null, null, null], "level2": [131.05, 115.76, null, null, null], "level3": [183.2, 173.21, null, null, null]}, "dental": {"level1": [100.92, 77.78, null, null, null], "level2": [135.2, 132.01, null, null, null], "level3": [212.27, 213.92, null, null, null]}}, "65": {"combo": {"level1": [247.85, null, 112.03, null, null], "level2": [153.89, 168.16, 174.43, null, null], "level3": [234.54, 256.88, 247.89, null, null]}, "drug": {"level1": [89.15, null, null, null, null], "level2": [100.09, 97.05, null, null, null], "level3": [139.36, 139.61, null, null, null]}, "dental": {"level1": [87.13, 78.1, null, null, null], "level2": [119.51, 131.35, null, null, null], "level3": [187.41, 194.77, null, null, null]}}, "70": {"combo": {"level1": [135.55, null, null, null, null], "level2": [161.61, 168.16, null, null, null], "level3": [236.1, 256.88, null, null, null]}, "drug": {"level1": [97.18, null, null, null, null], "level2": [108.36, 97.05, null, null, null], "level3": [143.82, 139.61, null, null, null]}, "dental": {"level1": [91.73, 78.1, null, null, null], "level2": [124.9, 131.35, null, null, null], "level3": [189.0, 194.77, null, null, null]}}, "75": {"combo": {"level1": [135.55, null, null, null, null], "level2": [161.61, 168.16, null, null, null], "level3": [236.1, 256.88, null, null, null]}, "drug": {"level1": [97.18, null, null, null, null], "level2": [108.36, 97.05, null, null, null], "level3": [143.82, 139.61, null, null, null]}, "dental": {"level1": [91.73, 78.1, null, null, null], "level2": [124.9, 131.35, null, null, null], "level3": [189.0, 194.77, null, null, null]}}, "80": {"combo": {"level1": [141.79, null, null, null, null], "level2": [164.97, 168.16, null, null, null], "level3": [237.88, 256.88, null, null, null]}, "drug": {"level1": [103.86, null, null, null, null], "level2": [111.91, 97.05, null, null, null], "level3": [151.82, 139.61, null, null, null]}, "dental": {"level1": [96.37, 78.1, null, null, null], "level2": [130.23, 131.35, null, null, null], "level3": [190.81, 194.77, null, null, null]}}, "85": {"combo": {"level1": [141.79, null, null, null, null], "level2": [164.97, 168.16, null, null, null], "level3": [237.88, 256.88, null, null, null]}, "drug": {"level1": [103.86, null, null, null, null], "level2": [111.91, 97.05, null, null, null], "level3": [151.82, 139.61, null, null, null]}, "dental": {"level1": [96.37, 78.1, null, null, null], "level2": [130.23, 131.35, null, null, null], "level3": [190.81, 194.77, null, null, null]}}, "90+": {"combo": {"level1": [192.18, null, null, null, null], "level2": [220.54, 168.16, null, null, null], "level3": [259.23, 256.88, null, null, null]}, "drug": {"level1": [143.63, null, null, null, null], "level2": [152.48, 97.05, null, null, null], "level3": [173.45, 139.61, null, null, null]}, "dental": {"level1": [132.19, 78.1, null, null, null], "level2": [177.11, 131.35, null, null, null], "level3": [216.25, 194.77, null, null, null]}}};
+    
+    // Benefits
+    const defaultBenefits = {
+        level1: {
+            ehc: [
+                { feature: "Paramedical", manu: "$300/type", manu_co: "50%", bc: "$250 total", bc_co: "60%", sun: "$250 total", sun_co: "60%", gs: "$400 total", gs_co: "$20/v", pm: "$600 total", pm_co: "50%" },
+                { feature: "Mental Health", manu: "$80 + $65x9", manu_co: "100%", bc: "In Paramed", bc_co: "-", sun: "$1,000", sun_co: "100%", gs: "In Paramed", gs_co: "-", pm: "$800", pm_co: "$100/v" },
+                { feature: "Homecare & Nursing", manu: "$1,000", manu_co: "100%", bc: "No Coverage", bc_co: "-", sun: "$2,500", sun_co: "60%", gs: "$1,000", gs_co: "100%", pm: "No Coverage", pm_co: "-" },
+                { feature: "Medical Equipment", manu: "Covered", manu_co: "Varies", bc: "No Coverage", bc_co: "-", sun: "$2,500", sun_co: "60%", gs: "Tiered", gs_co: "80%", pm: "Tiered", pm_co: "80%" },
+                { feature: "Medical Supplies", manu: "$1,000", manu_co: "100%", bc: "No Coverage", bc_co: "-", sun: "In Equip", sun_co: "-", gs: "Tiered", gs_co: "80%", pm: "Tiered", pm_co: "80%" },
+                { feature: "Eye Exam", manu: "$60", manu_co: "100%", bc: "$100/2yr", bc_co: "100%", sun: "No Coverage", sun_co: "-", gs: "$75/2yr", gs_co: "100%", pm: "In Vision", pm_co: "-" },
+                { feature: "Eyewear", manu: "$150/2yr", manu_co: "100%", bc: "In Exam", bc_co: "-", sun: "No Coverage", sun_co: "-", gs: "$150/2yr", gs_co: "100%", pm: "$200/2yr", pm_co: "100%" }
+            ],
+            drug: [ { feature: "Prescription Drug", manu: "$800", manu_co: "70%", bc: "Add-on", bc_co: "-", sun: "$750", sun_co: "60%", gs: "$550", gs_co: "80%", pm: "$600", pm_co: "70%" } ],
+            dental: [ 
+                { feature: "Routine", manu: "$400", manu_co: "70%", bc: "$500", bc_co: "60%", sun: "$500", sun_co: "60%", gs: "$450", gs_co: "80%", pm: "$500", pm_co: "70%" },
+                { feature: "Extensive", manu: "No", manu_co: "-", bc: "No", bc_co: "-", sun: "No", sun_co: "-", gs: "Combined", gs_co: "80%", pm: "Combined", pm_co: "70%" },
+                { feature: "Major", manu: "No", manu_co: "-", bc: "No", bc_co: "-", sun: "No", sun_co: "-", gs: "No", gs_co: "-", pm: "No", pm_co: "-" }
+            ]
+        },
+        level2: {
+            ehc: [
+                { feature: "Paramedical", manu: "$400/type", manu_co: "70%", bc: "$400 total", bc_co: "70%", sun: "$300/type", sun_co: "100%", gs: "$500 total", gs_co: "$25/v", pm: "$750 total", pm_co: "80%" },
+                { feature: "Mental Health", manu: "$80 + $65x14", manu_co: "100%", bc: "In Paramed", bc_co: "-", sun: "$1,000", sun_co: "100%", gs: "In Paramed", gs_co: "-", pm: "$800", pm_co: "$100/v" },
+                { feature: "Homecare & Nursing", manu: "$2,500", manu_co: "100%", bc: "$3,500", bc_co: "100%", sun: "$5,000", sun_co: "100%", gs: "$2,000", gs_co: "100%", pm: "No Coverage", pm_co: "-" },
+                { feature: "Medical Equipment", manu: "Covered", manu_co: "Varies", bc: "No Max", bc_co: "-", sun: "$5,000", sun_co: "100%", gs: "Tiered", gs_co: "80%", pm: "Tiered", pm_co: "80%" },
+                { feature: "Medical Supplies", manu: "$1,500", manu_co: "100%", bc: "No Max", bc_co: "-", sun: "In Equip", sun_co: "-", gs: "Tiered", gs_co: "80%", pm: "Tiered", pm_co: "80%" },
+                { feature: "Eye Exam", manu: "$60", manu_co: "100%", bc: "$150/2yr", bc_co: "100%", sun: "$50/2yr", sun_co: "100%", gs: "$100/2yr", gs_co: "100%", pm: "In Vision", pm_co: "-" },
+                { feature: "Eyewear", manu: "$200/2yr", manu_co: "100%", bc: "In Exam", bc_co: "-", sun: "$200/2yr", sun_co: "100%", gs: "$150/2yr", gs_co: "100%", pm: "$250/2yr", pm_co: "100%" }
+            ],
+            drug: [ { feature: "Prescription Drug", manu: "$5,000", manu_co: "70%", bc: "Unlimited", bc_co: "70%", sun: "$100k", sun_co: "70%", gs: "$5,000", gs_co: "80%", pm: "$700", pm_co: "80%" } ],
+            dental: [ 
+                { feature: "Routine", manu: "$600", manu_co: "80%", bc: "Unlimited", bc_co: "70%", sun: "$750", sun_co: "70%", gs: "$700", gs_co: "80%", pm: "$750", pm_co: "80%" },
+                { feature: "Extensive", manu: "Combined", manu_co: "-", bc: "No", bc_co: "-", sun: "No", sun_co: "-", gs: "Combined", gs_co: "80%", pm: "Combined", pm_co: "80%" },
+                { feature: "Major", manu: "No", manu_co: "-", bc: "No", bc_co: "-", sun: "No", sun_co: "-", gs: "No", gs_co: "-", pm: "No", pm_co: "-" }
+            ]
+        },
+        level3: {
+            ehc: [
+                { feature: "Paramedical", manu: "$500/type", manu_co: "80%", bc: "$500 total", bc_co: "80%", sun: "$400/type", sun_co: "100%", gs: "$600 total", gs_co: "$25/v", pm: "$1000 total", pm_co: "80%" },
+                { feature: "Mental Health", manu: "$80 + $65x14", manu_co: "100%", bc: "In Paramed", bc_co: "-", sun: "$1,500", sun_co: "100%", gs: "In Paramed", gs_co: "-", pm: "$800", pm_co: "$100/v" },
+                { feature: "Homecare & Nursing", manu: "$4,000", manu_co: "100%", bc: "$5,600", bc_co: "100%", sun: "$10,000", sun_co: "100%", gs: "$3,000", gs_co: "100%", pm: "No Coverage", pm_co: "-" },
+                { feature: "Medical Equipment", manu: "Covered", manu_co: "Varies", bc: "No Max", bc_co: "-", sun: "$5,000", sun_co: "100%", gs: "Tiered", gs_co: "80%", pm: "Tiered", pm_co: "80%" },
+                { feature: "Medical Supplies", manu: "$2,500", manu_co: "100%", bc: "No Max", bc_co: "-", sun: "In Equip", sun_co: "-", gs: "Tiered", gs_co: "80%", pm: "Tiered", pm_co: "80%" },
+                { feature: "Eye Exam", manu: "$60", manu_co: "100%", bc: "$300/2yr", bc_co: "100%", sun: "$50/2yr", sun_co: "100%", gs: "$125/2yr", gs_co: "100%", pm: "In Vision", pm_co: "-" },
+                { feature: "Eyewear", manu: "$300/2yr", manu_co: "100%", bc: "In Exam", bc_co: "-", sun: "$250/2yr", sun_co: "100%", gs: "$250/2yr", gs_co: "100%", pm: "$400/2yr", pm_co: "100%" }
+            ],
+            drug: [ { feature: "Prescription Drug", manu: "$10,000", manu_co: "80%", bc: "Unlimited", bc_co: "80%", sun: "$250k", sun_co: "80%", gs: "$10,000", gs_co: "80%", pm: "$800", pm_co: "90%" } ],
+            dental: [ 
+                { feature: "Routine", manu: "$920", manu_co: "80%", bc: "Unlimited", bc_co: "80%", sun: "$750", sun_co: "80%", gs: "$800", gs_co: "80%", pm: "$800", pm_co: "90%" },
+                { feature: "Extensive", manu: "Combined", manu_co: "50%", bc: "$1,200", bc_co: "60%", sun: "Combined", sun_co: "50%", gs: "Combined", gs_co: "80%", pm: "Combined", pm_co: "90%" },
+                { feature: "Major", manu: "$600", manu_co: "50%", bc: "$500", bc_co: "60%", sun: "$500", sun_co: "50%", gs: "Combined", gs_co: "50%", pm: "Combined", pm_co: "50%" }
+            ]
+        }
+    };
+
+    let appRates = JSON.parse(JSON.stringify(defaultRates));
+    let appBenefits = JSON.parse(JSON.stringify(defaultBenefits));
+
+    // --- 2. LOGIC ---
+
+    function switchMainTab(tabName) {
+        document.querySelectorAll('.top-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+        const idx = tabName === 'dashboard' ? 0 : 1;
+        document.querySelectorAll('.top-tab')[idx].classList.add('active');
+        document.getElementById(tabName + 'View').classList.add('active');
+        if(tabName === 'master') renderMasterTable();
+    }
+
+    if(localStorage.getItem('rateDB')) appRates = JSON.parse(localStorage.getItem('rateDB'));
+    if(localStorage.getItem('benefitDB')) appBenefits = JSON.parse(localStorage.getItem('benefitDB'));
+
+    function resetAllData() {
+        if(confirm("Reset all data to defaults?")) {
+            localStorage.removeItem('rateDB');
+            localStorage.removeItem('benefitDB');
+            appRates = JSON.parse(JSON.stringify(defaultRates));
+            appBenefits = JSON.parse(JSON.stringify(defaultBenefits));
+            updateDashboard();
+            renderMasterTable();
+            document.getElementById('uploadStatus').innerText = "System reset complete.";
+        }
+    }
+
+    // --- TEMPLATES ---
+    function downloadRateTemplate() {
+        let csv = "Age,Category,Level,Manulife,BlueCross,SunLife,GreenShield,PolicyMe\n30,Combo,Level 2,142.72,147.76,115.00,132.00,162.00\n";
+        downloadCSV(csv, "rate_template.csv");
+    }
+
+    function downloadBenefitTemplate() {
+        let csv = "Level,Category,Feature,Manu_Max,Manu_Co,BC_Max,BC_Co,Sun_Max,Sun_Co,GS_Max,GS_Co,PM_Max,PM_Co\n";
+        csv += "level2,ehc,Paramedical,$400/type,70%,$400 total,70%,$300/type,100%,$500 total,$25/v,$750 total,80%\n";
+        downloadCSV(csv, "benefit_template.csv");
+    }
+
+    function downloadCSV(content, filename) {
+        const link = document.createElement("a");
+        link.href = "data:text/csv;charset=utf-8," + encodeURI(content);
+        link.download = filename;
+        link.click();
+    }
+
+    // --- FILE PROCESSING ---
+    function processRateFile() {
+        const file = document.getElementById('rateUpload').files[0];
+        if(!file) return alert("Select Rate CSV.");
+        const reader = new FileReader();
+        reader.onload = e => {
+            const lines = e.target.result.split('\n');
+            let count = 0;
+            for(let i=1; i<lines.length; i++) {
+                const cols = lines[i].split(',');
+                if(cols.length < 8) continue;
+                const age = cols[0].trim();
+                const cat = cols[1].trim().toLowerCase();
+                const lvl = normalizeLevel(cols[2]);
+                const rates = [parseFloat(cols[3]), parseFloat(cols[4]), parseFloat(cols[5]), parseFloat(cols[6]), parseFloat(cols[7])];
+                if(!appRates[age]) appRates[age] = {};
+                if(!appRates[age][cat]) appRates[age][cat] = {};
+                appRates[age][cat][lvl] = rates;
+                count++;
+            }
+            localStorage.setItem('rateDB', JSON.stringify(appRates));
+            updateDashboard(); renderMasterTable();
+            document.getElementById('uploadStatus').innerText = `Rates Updated: ${count} rows`;
+        };
+        reader.readAsText(file);
+    }
+
+    function processBenefitFile() {
+        const file = document.getElementById('benefitUpload').files[0];
+        if(!file) return alert("Select Benefit CSV.");
+        const reader = new FileReader();
+        reader.onload = e => {
+            const lines = e.target.result.split('\n');
+            appBenefits = { level1: {ehc:[], drug:[], dental:[]}, level2: {ehc:[], drug:[], dental:[]}, level3: {ehc:[], drug:[], dental:[]} };
+            
+            for(let i=1; i<lines.length; i++) {
+                const cols = lines[i].split(',');
+                if(cols.length < 13) continue;
+                const lvl = normalizeLevel(cols[0]);
+                const cat = cols[1].trim().toLowerCase();
+                const row = {
+                    feature: cols[2],
+                    manu: cols[3], manu_co: cols[4],
+                    bc: cols[5], bc_co: cols[6],
+                    sun: cols[7], sun_co: cols[8],
+                    gs: cols[9], gs_co: cols[10],
+                    pm: cols[11], pm_co: cols[12]
+                };
+                if(appBenefits[lvl] && appBenefits[lvl][cat]) appBenefits[lvl][cat].push(row);
+            }
+            localStorage.setItem('benefitDB', JSON.stringify(appBenefits));
+            updateDashboard();
+            document.getElementById('uploadStatus').innerText = "Benefits Updated.";
+        };
+        reader.readAsText(file);
+    }
+
+    function normalizeLevel(lvl) {
+        const l = (lvl || '').toLowerCase();
+        if(l.includes('2') || l.includes('basic') || l.includes('standard')) return 'level2';
+        if(l.includes('3') || l.includes('enhanced') || l.includes('premium')) return 'level3';
+        return 'level1';
+    }
+
+    // --- RENDER DASHBOARD ---
+    function updateDashboard() {
+        const cat = document.getElementById('categorySelect').value;
+        const lvl = document.getElementById('levelSelect').value;
+        const age = document.getElementById('ageSelect').value;
+
+        let rates = (appRates[age] && appRates[age][cat]) ? appRates[age][cat][lvl] : [null,null,null,null,null];
+        if(!rates) rates = [null,null,null,null,null];
+
+        const render = (id, val) => document.getElementById(id).innerHTML = val ? `$${val.toFixed(2)}` : '<small style="color:#999">N/A</small>';
+        render('manuPrice', rates[0]); render('bcPrice', rates[1]); render('sunPrice', rates[2]); render('gsPrice', rates[3]); render('pmPrice', rates[4]);
+
+        // Winner Logic
+        document.querySelectorAll('.price-card').forEach(c => c.classList.remove('winner'));
+        let min = Infinity, winner = '';
+        const ids = ['manu','bc','sun','gs','pm'];
+        rates.forEach((r, i) => { if(r && r < min) { min = r; winner = ids[i]; } });
+        if(winner) document.getElementById(winner+'Card').classList.add('winner');
+
+        renderBenefits();
+    }
+
+    function renderBenefits() {
+        const lvl = document.getElementById('levelSelect').value;
+        const cat = document.getElementById('categorySelect').value;
+        const diff = document.getElementById('diffToggle').checked;
+        const container = document.getElementById('benefitContainer');
+        container.innerHTML = "";
+
+        const data = appBenefits[lvl];
+        if(!data) return;
+
+        const build = (title, rows) => {
+            if(!rows || rows.length === 0) return;
+            let html = `<details open><summary>${title}</summary><table class="benefit-table"><thead><tr><th class="col-feat">Feature</th><th class="col-carrier col-manu">Manulife</th><th class="col-carrier col-bc">BC</th><th class="col-carrier col-sun">Sun</th><th class="col-carrier col-gs">GS</th><th class="col-carrier col-pm">PM</th></tr></thead><tbody>`;
+            let hasRows = false;
+            rows.forEach(r => {
+                // Diff logic could be added here
+                const cell = (v, co) => `
+                    <div class="cell-wrapper">
+                        <span class="val-text">${v || '-'}</span>
+                        ${co && co !== '-' && co.trim() !== '' ? `<span class="co-pill">${co}</span>` : ''}
+                    </div>
+                `;
+                html += `<tr><td class="col-feat">${r.feature}</td><td class="col-carrier">${cell(r.manu, r.manu_co)}</td><td class="col-carrier">${cell(r.bc, r.bc_co)}</td><td class="col-carrier">${cell(r.sun, r.sun_co)}</td><td class="col-carrier">${cell(r.gs, r.gs_co)}</td><td class="col-carrier">${cell(r.pm, r.pm_co)}</td></tr>`;
+                hasRows = true;
+            });
+            html += `</tbody></table></details>`;
+            if(hasRows) container.innerHTML += html;
+        };
+
+        if(cat === 'combo' || cat === 'drug') build("Drug Coverage", data.drug);
+        if(cat === 'combo' || cat === 'dental') build("Dental Coverage", data.dental);
+        if(cat === 'combo') build("Health & Core Benefits", data.ehc);
+    }
+
+    // --- MASTER TABLE LOGIC ---
+    let currentSort = { col: 'age', dir: 'asc' };
+
+    function sortTable(col) {
+        if(currentSort.col === col) currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+        else { currentSort.col = col; currentSort.dir = 'asc'; }
+        renderMasterTable();
+    }
+
+    function renderMasterTable() {
+        const tbody = document.getElementById('masterTableBody');
+        tbody.innerHTML = "";
+        const fCat = document.getElementById('masterCategoryFilter').value;
+        const fLvl = document.getElementById('masterLevelFilter').value;
+
+        let rows = [];
+        Object.keys(appRates).forEach(age => {
+            const cats = appRates[age];
+            Object.keys(cats).forEach(c => {
+                if(fCat !== 'all' && c !== fCat) return;
+                const levels = cats[c];
+                Object.keys(levels).forEach(l => {
+                    if(fLvl !== 'all' && l !== fLvl) return;
+                    const r = levels[l];
+                    if(r.some(v => v !== null)) {
+                        let ageVal = parseInt(age) || 90;
+                        rows.push({ ageRaw: age, ageSort: ageVal, cat: c, lvl: l, rates: r });
+                    }
+                });
+            });
+        });
+
+        // Sort
+        rows.sort((a,b) => {
+            let valA, valB;
+            if(currentSort.col === 'age') { valA = a.ageSort; valB = b.ageSort; }
+            else if(currentSort.col === 'cat') { valA = a.cat; valB = b.cat; }
+            else if(currentSort.col === 'lvl') { valA = a.lvl; valB = b.lvl; }
+            else { 
+                const idxMap = { 'manu':0, 'bc':1, 'sun':2, 'gs':3, 'pm':4 };
+                valA = a.rates[idxMap[currentSort.col]] || 9999;
+                valB = b.rates[idxMap[currentSort.col]] || 9999;
+            }
+            if(valA < valB) return currentSort.dir === 'asc' ? -1 : 1;
+            if(valA > valB) return currentSort.dir === 'asc' ? 1 : -1;
+            return 0;
+        });
+
+        rows.forEach(row => {
+            const fmt = v => v ? `$${v.toFixed(2)}` : '-';
+            tbody.innerHTML += `<tr><td>${row.ageRaw}</td><td style="text-transform:capitalize">${row.cat}</td><td style="text-transform:capitalize">${row.lvl}</td><td>${fmt(row.rates[0])}</td><td>${fmt(row.rates[1])}</td><td>${fmt(row.rates[2])}</td><td>${fmt(row.rates[3])}</td><td>${fmt(row.rates[4])}</td></tr>`;
+        });
+    }
+
+    updateDashboard();
+</script>
+
+</body>
+</html>
